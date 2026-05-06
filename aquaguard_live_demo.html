@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'JetBrains Mono',monospace;background:#060f1e;color:#e0f0ff;font-size:12px;overflow:hidden}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:#1a3356}
+.app{display:flex;height:100vh}
+.sidebar{width:170px;background:#0a1628;border-right:1px solid #1a3356;display:flex;flex-direction:column;flex-shrink:0}
+.logo{padding:14px 12px;border-bottom:1px solid #1a3356;display:flex;align-items:center;gap:8px}
+.logo-icon{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#1565c0,#00d4ff);display:flex;align-items:center;justify-content:center;font-size:14px}
+.logo-text{font-size:13px;font-weight:700;background:linear-gradient(120deg,#00d4ff,#00e5b0);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-sub{font-size:9px;color:#3d6080;letter-spacing:.06em}
+nav{flex:1;padding:8px 6px;display:flex;flex-direction:column;gap:2px}
+.nav-btn{width:100%;display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;border:none;cursor:pointer;font-size:11px;background:transparent;color:#7aa8cc;transition:all .15s;font-family:inherit}
+.nav-btn:hover{background:rgba(0,212,255,.06);color:#e0f0ff}
+.nav-btn.active{background:linear-gradient(90deg,rgba(0,212,255,.15),transparent);border-left:2px solid #00d4ff;color:#00d4ff;font-weight:700;padding-left:6px}
+.nav-icon{font-size:12px;width:14px;text-align:center}
+.badge-nav{margin-left:auto;background:rgba(255,82,82,.2);color:#ff5252;border-radius:99px;padding:1px 5px;font-size:9px}
+.conn{padding:10px 12px;border-top:1px solid #1a3356;display:flex;align-items:center;gap:6px;font-size:10px}
+.dot{width:6px;height:6px;border-radius:50%;background:#00e5b0;animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:#0a1628;border-bottom:1px solid #1a3356;padding:0 16px;height:44px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.topbar-title{font-size:13px;font-weight:700}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.clock{font-size:10px;color:#3d6080;background:#060f1e;padding:3px 8px;border-radius:5px;border:1px solid #1a3356}
+.bell-btn{background:none;border:none;cursor:pointer;padding:4px;color:#7aa8cc;font-size:12px;position:relative}
+.bell-badge{position:absolute;top:-1px;right:-1px;width:13px;height:13px;background:#ff5252;border-radius:50%;font-size:8px;display:flex;align-items:center;justify-content:center;color:#fff}
+.content{flex:1;overflow-y:auto;padding:14px}
+.page{display:none;flex-direction:column;gap:12px}
+.page.active{display:flex}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid-2{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.tile{background:linear-gradient(135deg,#0f2040,#0a1628);border:1px solid #1a3356;border-radius:10px;padding:14px 16px;position:relative;overflow:hidden}
+.tile::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:2px 2px 0 0}
+.tile-cyan::before{background:linear-gradient(90deg,#00d4ff,#1565c0)}
+.tile-teal::before{background:linear-gradient(90deg,#00e5b0,#1565c0)}
+.tile-red::before{background:#ff5252}
+.tile-green::before{background:#00e676}
+.tile-val{font-size:24px;font-weight:700;line-height:1;margin-top:8px}
+.tile-label{font-size:10px;color:#7aa8cc;margin-top:4px;font-weight:600}
+.tile-sub{font-size:9px;color:#3d6080;margin-top:2px}
+.card{background:#0f2040;border:1px solid #1a3356;border-radius:10px;padding:14px;transition:border-color .2s}
+.card:hover{border-color:#2a5080}
+.card-title{font-size:12px;font-weight:700;margin-bottom:10px;color:#e0f0ff}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700}
+.badge-safe{background:rgba(0,230,118,.12);color:#00e676;border:1px solid rgba(0,230,118,.25)}
+.badge-warning{background:rgba(255,171,64,.12);color:#ffab40;border:1px solid rgba(255,171,64,.25)}
+.badge-critical{background:rgba(255,82,82,.14);color:#ff5252;border:1px solid rgba(255,82,82,.28)}
+.sensor-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sensor-card{background:#0f2040;border:1px solid #1a3356;border-radius:8px;padding:10px;cursor:pointer;transition:all .15s}
+.sensor-card:hover{border-color:#2a5080}
+.sensor-card.active{border-color:#00d4ff;box-shadow:0 0 12px rgba(0,212,255,.15)}
+.sensor-card.crit{animation:critPulse 2s ease-in-out infinite}
+@keyframes critPulse{0%,100%{box-shadow:0 0 8px rgba(255,82,82,.2)}50%{box-shadow:0 0 20px rgba(255,82,82,.45)}}
+.sensor-id{font-size:9px;color:#3d6080;margin-bottom:4px}
+.sensor-name{font-size:10px;font-weight:700;color:#e0f0ff;line-height:1.3}
+.sensor-city{font-size:9px;color:#3d6080;margin-top:2px}
+.param-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.param-box{background:#060f1e;border:1px solid #1a3356;border-radius:7px;padding:8px 5px;text-align:center}
+.param-val{font-size:14px;font-weight:700}
+.param-label{font-size:9px;color:#7aa8cc;margin-top:2px}
+.param-unit{font-size:8px;color:#3d6080}
+canvas{display:block}
+.chart-wrap{position:relative;width:100%}
+.alert-item{display:flex;align-items:flex-start;gap:10px;background:#0f2040;border:1px solid #1a3356;border-radius:8px;padding:10px 12px;transition:opacity .2s}
+.alert-item.resolved{opacity:.5}
+.sev-bar{width:3px;align-self:stretch;border-radius:3px;flex-shrink:0}
+.alert-content{flex:1;min-width:0}
+.alert-header{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px}
+.alert-name{font-size:11px;font-weight:700;color:#e0f0ff}
+.alert-msg{font-size:10px;color:#7aa8cc;line-height:1.4}
+.alert-time{font-size:9px;color:#3d6080;margin-top:3px}
+.resolve-btn{background:rgba(0,230,118,.1);border:1px solid rgba(0,230,118,.25);color:#00e676;border-radius:6px;padding:4px 10px;font-size:10px;cursor:pointer;font-family:inherit;flex-shrink:0;transition:all .15s}
+.resolve-btn:hover{background:rgba(0,230,118,.2)}
+.tag{font-size:9px;padding:1px 6px;border-radius:99px;background:#060f1e;border:1px solid #1a3356;color:#3d6080}
+.ml-grid{display:grid;grid-template-columns:1fr 2fr;gap:12px}
+.risk-box{background:#060f1e;border-radius:7px;padding:8px 10px;border:1px solid #1a3356}
+.risk-val{font-size:16px;font-weight:700;font-family:monospace}
+.risk-label{font-size:9px;color:#3d6080;margin-top:2px}
+.rec-box{background:#060f1e;border:1px solid #1a3356;border-radius:8px;padding:10px 12px;margin-top:10px}
+.rec-priority{font-size:10px;font-weight:700;color:#00d4ff;margin-bottom:4px}
+.rec-action{font-size:11px;color:#7aa8cc;line-height:1.5}
+.forecast-row{display:flex;gap:6px;margin-top:8px}
+.forecast-box{flex:1;background:#060f1e;border-radius:7px;padding:6px 4px;text-align:center;border:1px solid #1a3356}
+.fc-val{font-size:13px;font-weight:700}
+.fc-h{font-size:8px;color:#3d6080;margin-top:2px}
+.stat-row{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.stat-item{display:flex;justify-content:space-between;align-items:center;background:#060f1e;border-radius:6px;padding:7px 10px;border:1px solid #1a3356}
+.stat-k{font-size:10px;color:#3d6080}
+.stat-v{font-size:12px;font-weight:700;color:#00d4ff}
+.filter-row{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.filter-btn{background:transparent;border:1px solid #1a3356;color:#7aa8cc;border-radius:6px;padding:4px 10px;font-size:10px;cursor:pointer;font-family:inherit;transition:all .15s}
+.filter-btn.active{border-color:#00d4ff;color:#00d4ff}
+.login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#060f1e;flex-direction:column;gap:20px}
+.login-card{background:#0f2040;border:1px solid #1a3356;border-radius:14px;padding:28px 24px;width:340px}
+.input-group{margin-bottom:12px}
+.input-label{font-size:10px;color:#3d6080;margin-bottom:5px;display:block}
+.input-field{width:100%;background:#060f1e;border:1px solid #1a3356;border-radius:7px;padding:8px 10px;font-size:12px;color:#e0f0ff;font-family:inherit;outline:none;transition:border .15s}
+.input-field:focus{border-color:#00d4ff}
+.login-btn{width:100%;background:linear-gradient(135deg,#1565c0,#00d4ff);border:none;border-radius:8px;padding:10px;font-size:13px;font-weight:700;color:white;cursor:pointer;font-family:inherit;margin-top:6px;transition:opacity .15s}
+.login-btn:hover{opacity:.88}
+.err-box{background:rgba(255,82,82,.1);border:1px solid rgba(255,82,82,.3);border-radius:7px;padding:7px 10px;font-size:11px;color:#ff5252;margin-bottom:10px;display:none}
+.tabs{display:flex;background:#060f1e;border-radius:8px;padding:3px;margin-bottom:18px}
+.tab-btn{flex:1;padding:7px 0;border-radius:6px;border:none;cursor:pointer;font-size:11px;font-weight:700;transition:all .15s;font-family:inherit}
+.tab-btn.active{background:#1a3356;color:#00d4ff}
+.tab-btn:not(.active){background:transparent;color:#3d6080}
+</style>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div id="loginScreen" class="login-screen">
+  <div style="text-align:center">
+    <div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#1565c0,#00d4ff);display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 10px;box-shadow:0 0 28px rgba(0,212,255,.3)">💧</div>
+    <div style="font-size:20px;font-weight:700;background:linear-gradient(120deg,#00d4ff,#00e5b0);-webkit-background-clip:text;-webkit-text-fill-color:transparent">AquaGuard</div>
+    <div style="font-size:10px;color:#3d6080;margin-top:3px">Water Intelligence Platform</div>
+  </div>
+  <div class="login-card">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="setTab('login')">Sign In</button>
+      <button class="tab-btn" onclick="setTab('register')">Register</button>
+    </div>
+    <div id="nameGroup" class="input-group" style="display:none">
+      <label class="input-label">Full Name</label>
+      <input class="input-field" id="nameInput" placeholder="Ayush Raj" type="text"/>
+    </div>
+    <div class="input-group">
+      <label class="input-label">Email Address</label>
+      <input class="input-field" id="emailInput" placeholder="you@example.com" type="email"/>
+    </div>
+    <div class="input-group">
+      <label class="input-label">Password</label>
+      <input class="input-field" id="passInput" placeholder="Min 8 characters" type="password"/>
+    </div>
+    <div class="err-box" id="authErr"></div>
+    <button class="login-btn" onclick="doLogin()" id="loginBtn">→ Sign In</button>
+    <div style="margin-top:12px;background:#060f1e;border:1px solid #1a3356;border-radius:7px;padding:8px 10px;font-size:10px;color:#3d6080;line-height:1.5">
+      <span style="color:#7aa8cc;font-weight:700">Demo:</span> Enter any email + password (8+ chars) to start instantly. No server needed — all data simulated live.
+    </div>
+  </div>
+</div>
+
+<!-- App -->
+<div id="appShell" class="app" style="display:none">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">💧</div>
+      <div>
+        <div class="logo-text">AquaGuard</div>
+        <div class="logo-sub">WATER INTELLIGENCE</div>
+      </div>
+    </div>
+    <nav>
+      <button class="nav-btn active" onclick="nav('dashboard',this)"><span class="nav-icon">⬛</span>Dashboard</button>
+      <button class="nav-btn" onclick="nav('sensors',this)"><span class="nav-icon">📡</span>Sensors</button>
+      <button class="nav-btn" onclick="nav('alerts',this)">
+        <span class="nav-icon">⚠️</span>Alerts
+        <span class="badge-nav" id="alertBadge" style="display:none">0</span>
+      </button>
+      <button class="nav-btn" onclick="nav('ml',this)"><span class="nav-icon">🧠</span>AI Engine</button>
+      <button class="nav-btn" onclick="nav('analytics',this)"><span class="nav-icon">📊</span>Analytics</button>
+    </nav>
+    <div class="conn">
+      <div class="dot"></div>
+      <span style="color:#00e5b0">Live Stream</span>
+      <span style="margin-left:auto;font-size:9px;color:#3d6080" id="userTag"></span>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title" id="pageTitle">Dashboard</span>
+      <div class="topbar-right">
+        <span class="clock" id="clock">00:00:00</span>
+        <button class="bell-btn" onclick="nav('alerts',null)">🔔<span class="bell-badge" id="bellBadge" style="display:none">0</span></button>
+        <button onclick="doLogout()" style="background:rgba(255,82,82,.1);border:1px solid rgba(255,82,82,.25);color:#ff5252;border-radius:6px;padding:3px 8px;font-size:10px;cursor:pointer;font-family:inherit">Sign out</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div id="page-dashboard" class="page active">
+        <div class="grid-4">
+          <div class="tile tile-cyan">
+            <div style="font-size:10px;color:#7aa8cc">ONLINE SENSORS</div>
+            <div class="tile-val" style="color:#00d4ff" id="kpi-online">8</div>
+            <div class="tile-sub">of 8 total</div>
+          </div>
+          <div class="tile tile-teal">
+            <div style="font-size:10px;color:#7aa8cc">AVG WQI SCORE</div>
+            <div class="tile-val" style="color:#00e5b0" id="kpi-wqi">—</div>
+            <div class="tile-sub">WHO threshold ≥ 70</div>
+          </div>
+          <div class="tile tile-red">
+            <div style="font-size:10px;color:#7aa8cc">ACTIVE ALERTS</div>
+            <div class="tile-val" style="color:#ff5252" id="kpi-alerts">0</div>
+            <div class="tile-sub">Unresolved incidents</div>
+          </div>
+          <div class="tile tile-green">
+            <div style="font-size:10px;color:#7aa8cc">SAFE READINGS</div>
+            <div class="tile-val" style="color:#00e676" id="kpi-safe">—</div>
+            <div class="tile-sub" id="kpi-critrate">0% critical</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title" style="display:flex;align-items:center;justify-content:space-between">
+              Live WQI Trend
+              <span style="font-size:9px;background:rgba(0,212,255,.1);color:#00d4ff;padding:2px 8px;border-radius:99px;border:1px solid rgba(0,212,255,.2)">● LIVE</span>
+            </div>
+            <div class="chart-wrap" style="height:140px"><canvas id="wqiChart" role="img" aria-label="Live WQI trend chart">Live water quality index over time for monitored sensors.</canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Quality Split</div>
+            <div class="chart-wrap" style="height:110px"><canvas id="pieChart" role="img" aria-label="Quality distribution pie chart">Distribution of safe, warning and critical readings.</canvas></div>
+            <div id="pieLegend" style="display:flex;gap:10px;margin-top:8px;justify-content:center"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card-title" style="margin-bottom:8px">Sensor Network — Live</div>
+          <div class="sensor-grid" id="sensorGrid"></div>
+        </div>
+      </div>
+
+      <!-- SENSORS -->
+      <div id="page-sensors" class="page">
+        <div class="sensor-grid" id="sensorGrid2"></div>
+        <div class="card" id="sensorDetail" style="display:none">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+            <div>
+              <div style="font-weight:700;font-size:13px" id="detailName"></div>
+              <div style="font-size:10px;color:#3d6080;margin-top:2px" id="detailMeta"></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:10px;color:#7aa8cc">
+              <span>🔋 <span id="detailBat">—</span>%</span>
+              <span id="detailBadge"></span>
+            </div>
+          </div>
+          <div class="param-grid" id="paramGrid"></div>
+          <div style="margin-top:12px">
+            <div class="chart-wrap" style="height:150px"><canvas id="sensorChart" role="img" aria-label="Sensor parameter trend chart">Time series chart for selected sensor parameters.</canvas></div>
+          </div>
+          <div class="rec-box" id="detailRec" style="margin-top:10px;display:none">
+            <div class="rec-priority" id="recPriority"></div>
+            <div class="rec-action" id="recAction"></div>
+            <div style="display:flex;gap:16px;margin-top:6px;font-size:10px;color:#3d6080" id="recStats"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALERTS -->
+      <div id="page-alerts" class="page">
+        <div class="grid-4" style="margin-bottom:4px">
+          <div class="tile tile-cyan"><div style="font-size:10px;color:#7aa8cc">TOTAL</div><div class="tile-val" style="color:#00d4ff" id="al-total">0</div></div>
+          <div class="tile tile-red"><div style="font-size:10px;color:#7aa8cc">ACTIVE</div><div class="tile-val" style="color:#ff5252" id="al-active">0</div></div>
+          <div class="tile" style="border-color:#1a3356"><div style="font-size:10px;color:#7aa8cc">CRITICAL</div><div class="tile-val" style="color:#ff5252" id="al-crit">0</div></div>
+          <div class="tile tile-green"><div style="font-size:10px;color:#7aa8cc">RESOLVED</div><div class="tile-val" style="color:#00e676" id="al-resolved">0</div></div>
+        </div>
+        <div class="filter-row">
+          <button class="filter-btn active" onclick="filterAlerts('active',this)">Active</button>
+          <button class="filter-btn" onclick="filterAlerts('all',this)">All</button>
+          <button class="filter-btn" onclick="filterAlerts('resolved',this)">Resolved</button>
+        </div>
+        <div id="alertList" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+
+      <!-- ML -->
+      <div id="page-ml" class="page">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+          <span style="font-size:16px">🧠</span>
+          <div>
+            <div style="font-weight:700;font-size:13px">AI / ML Engine — Model v1.4.0</div>
+            <div style="font-size:10px;color:#3d6080">Statistical contamination, anomaly & scarcity models</div>
+          </div>
+        </div>
+        <div class="ml-grid">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <select id="mlSelect" onchange="updateML()" style="background:#060f1e;border:1px solid #1a3356;color:#e0f0ff;border-radius:7px;padding:6px 8px;font-size:11px;font-family:inherit;outline:none;width:100%"></select>
+            <div class="card" style="padding:12px">
+              <div class="card-title" style="font-size:11px">Risk Scores</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px" id="mlScores"></div>
+            </div>
+            <div class="rec-box" id="mlRec">
+              <div class="rec-priority" id="mlRecP"></div>
+              <div class="rec-action" id="mlRecA"></div>
+            </div>
+            <div class="card" style="padding:12px">
+              <div class="card-title" style="font-size:11px">24h WQI Forecast</div>
+              <div class="forecast-row" id="forecastRow"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Network Risk Overview</div>
+            <div class="chart-wrap" style="height:200px"><canvas id="mlChart" role="img" aria-label="Network risk bar chart">Risk scores and WQI values for all sensors.</canvas></div>
+            <div style="margin-top:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px" id="mlSummaryGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANALYTICS -->
+      <div id="page-analytics" class="page">
+        <div class="grid-4">
+          <div class="tile tile-cyan"><div style="font-size:10px;color:#7aa8cc">TOTAL READINGS</div><div class="tile-val" style="color:#00d4ff;font-size:18px" id="an-readings">—</div></div>
+          <div class="tile tile-teal"><div style="font-size:10px;color:#7aa8cc">SENSORS ONLINE</div><div class="tile-val" style="color:#00e5b0;font-size:18px" id="an-online">8/8</div></div>
+          <div class="tile tile-cyan"><div style="font-size:10px;color:#7aa8cc">AVG WQI</div><div class="tile-val" style="color:#00d4ff;font-size:18px" id="an-wqi">—</div></div>
+          <div class="tile tile-red"><div style="font-size:10px;color:#7aa8cc">CRITICAL RATE</div><div class="tile-val" style="color:#ff5252;font-size:18px" id="an-critrate">0%</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Average WQI — 60 min</div>
+            <div class="chart-wrap" style="height:150px"><canvas id="anChart1" role="img" aria-label="Average WQI over 60 minutes">Average water quality index trend over the last 60 minutes.</canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Quality Distribution</div>
+            <div class="chart-wrap" style="height:150px"><canvas id="anChart2" role="img" aria-label="Quality distribution bar chart">Count of safe, warning and critical readings.</canvas></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Platform Summary</div>
+          <div class="stat-row" id="statRow"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const SENSORS=[
+  {id:'S001',name:'Narmada River Station',city:'Bhopal',region:'MP'},
+  {id:'S002',name:'Yamuna Treatment Plant',city:'Delhi',region:'DL'},
+  {id:'S003',name:'Godavari Basin Monitor',city:'Hyderabad',region:'TS'},
+  {id:'S004',name:'Brahmaputra Flood Watch',city:'Guwahati',region:'AS'},
+  {id:'S005',name:'Cauvery Delta Station',city:'Thanjavur',region:'TN'},
+  {id:'S006',name:'Sabarmati Urban Monitor',city:'Ahmedabad',region:'GJ'},
+  {id:'S007',name:'Ganga Rishikesh Node',city:'Rishikesh',region:'UK'},
+  {id:'S008',name:'Krishna River Checkpoint',city:'Vijayawada',region:'AP'},
+];
+const WHO={ph:{lo:6.5,hi:8.5},turbidity:{lo:0,hi:4},temperature:{lo:5,hi:30},dissolvedO2:{lo:6,hi:14},conductivity:{lo:50,hi:1500},nitrates:{lo:0,hi:10}};
+const COLORS=['#00d4ff','#00e5b0','#29b6f6','#81d4fa','#1976d2','#4fc3f7','#80deea','#b2ebf2'];
+
+let prev={}, live={}, alerts=[], alertFilter='active', currentSensor='S001', mlSensor='S001';
+let readingsHistory={}, wqiHistory=[], totalReadings=0, safeCount=0, critCount=0;
+let charts={}, chartData={wqi:[],pie:[0,0,0]};
+let currentUser=null, loginMode='login';
+
+function gen(id){
+  const p=prev[id]||{};
+  const nv=(cur,lo,hi,d=0.03,a=0.04)=>{
+    const base=cur??(lo+hi)/2+(Math.random()-.5)*(hi-lo)*.2;
+    let next=base+(Math.random()-.5)*(hi-lo)*d;
+    if(Math.random()<a) next=hi*(1.1+Math.random()*.4);
+    return +Math.max(lo*.4,Math.min(hi*1.6,next)).toFixed(3);
+  };
+  const r={id:'r'+Date.now()+id,sensorId:id,timestamp:new Date().toISOString(),
+    ph:nv(p.ph,6.5,8.5,.02,.03),turbidity:nv(p.turbidity,0,4,.05,.06),
+    temperature:nv(p.temperature,5,30,.02,.02),dissolvedO2:nv(p.dissolvedO2,6,14,.03,.03),
+    conductivity:nv(p.conductivity,50,1500,.03,.02),nitrates:nv(p.nitrates,0,10,.04,.04)};
+  const sc=[
+    Math.max(0,100-Math.abs(r.ph-7)*20),
+    Math.max(0,100-(r.turbidity/4)*100),
+    Math.min(100,(r.dissolvedO2/14)*100),
+    Math.max(0,100-(r.nitrates/10)*100),
+    Math.max(0,100-Math.abs(r.temperature-20)*3),
+  ];
+  r.wqi=+(sc.reduce((a,b)=>a+b)/sc.length).toFixed(1);
+  const bad=Object.entries(WHO).filter(([p,b])=>r[p]<b.lo||r[p]>b.hi).length;
+  r.quality=bad===0?'safe':bad<=1?'warning':'critical';
+  r.ml=mlAnalyze(r);
+  return r;
+}
+
+function mlAnalyze(r){
+  const w={ph:.25,turbidity:.30,dissolvedO2:.20,nitrates:.15,conductivity:.10};
+  let cont=0;
+  for(const[p,wt] of Object.entries(w)){
+    const v=r[p],b=WHO[p]||({}); let ps=0;
+    if(v<b.lo||v>b.hi){const dev=Math.max(b.lo-v,v-b.hi,0),rng=Math.max(b.hi-b.lo,.001);ps=Math.min(dev/rng,1);}
+    cont+=ps*wt;
+  }
+  cont=Math.min(cont,1);
+  const anom=Math.random()*.3;
+  const scar=Math.max(0,Math.min((r.temperature-20)/15*.5+Math.max(8-r.dissolvedO2,0)/8*.5,1));
+  let rec;
+  if(cont>.8) rec={priority:'CRITICAL',icon:'🚨',action:'Immediate water suspension & emergency lab testing.'};
+  else if(cont>.5) rec={priority:'HIGH',icon:'⚠️',action:'Elevated contamination. Issue advisory & raise test frequency.'};
+  else if(r.turbidity>4) rec={priority:'MEDIUM',icon:'🔶',action:'High turbidity. Check upstream discharge.'};
+  else rec={priority:'OK',icon:'✅',action:'Water within WHO parameters. Continue routine monitoring.'};
+  return {contamination_risk:+cont.toFixed(4),scarcity_risk:+scar.toFixed(4),anomaly_score:+anom.toFixed(4),confidence:+(0.84+Math.random()*.13).toFixed(3),recommendation:rec};
+}
+
+function tick(){
+  for(const s of SENSORS){
+    const r=gen(s.id); prev[s.id]=r; live[s.id]=r;
+    totalReadings++;
+    if(r.quality==='safe') safeCount++;
+    if(r.quality==='critical'){critCount++;genAlert(s,r);}
+    if(!readingsHistory[s.id]) readingsHistory[s.id]=[];
+    readingsHistory[s.id].push(r); if(readingsHistory[s.id].length>40) readingsHistory[s.id].shift();
+  }
+  const avgWqi=Object.values(live).reduce((s,r)=>s+(r.wqi||0),0)/SENSORS.length;
+  wqiHistory.push({t:new Date().toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),v:+avgWqi.toFixed(1)});
+  if(wqiHistory.length>40) wqiHistory.shift();
+  updateDash(); updateCharts(); updateSensorGrid(); updateAlertPage(); updateML(); updateAnalytics();
+}
+
+function genAlert(s,r){
+  if(Math.random()>.6) return;
+  const a={id:'a'+Date.now(),sensorId:s.id,sensorName:s.name,city:s.city,
+    type:r.ml.contamination_risk>.6?'ML_RISK':'THRESHOLD',severity:r.quality,
+    message:r.ml.contamination_risk>.6?`AI contamination risk ${(r.ml.contamination_risk*100).toFixed(1)}% at ${s.name}`:`Quality threshold breach at ${s.name} — WQI ${r.wqi}`,
+    wqi:r.wqi,resolved:false,createdAt:new Date().toISOString()};
+  alerts.unshift(a); if(alerts.length>60) alerts.pop();
+  const active=alerts.filter(x=>!x.resolved).length;
+  const badge=document.getElementById('alertBadge'),bell=document.getElementById('bellBadge');
+  if(badge){badge.style.display=active?'inline':'none';badge.textContent=active>99?'99+':active;}
+  if(bell){bell.style.display=active?'flex':'none';bell.textContent=active>9?'9+':active;}
+}
+
+function updateDash(){
+  setText('kpi-online',Object.values(live).filter(r=>r.quality).length);
+  const avg=Object.values(live).reduce((s,r)=>s+(r.wqi||0),0)/SENSORS.length;
+  setText('kpi-wqi',avg.toFixed(1));
+  const active=alerts.filter(a=>!a.resolved).length;
+  setText('kpi-alerts',active);
+  setText('kpi-safe',safeCount.toLocaleString());
+  const cr=totalReadings?+(critCount/totalReadings*100).toFixed(1):0;
+  setText('kpi-critrate',`${cr}% critical`);
+}
+
+function updateCharts(){
+  if(!charts.wqi) return;
+  const labels=wqiHistory.map(p=>p.t);
+  const data=wqiHistory.map(p=>p.v);
+  charts.wqi.data.labels=labels;
+  charts.wqi.data.datasets[0].data=data;
+  charts.wqi.update('none');
+
+  const sfc=safeCount,wc=Math.max(0,totalReadings-safeCount-critCount),cc=critCount;
+  charts.pie.data.datasets[0].data=[sfc,wc,cc];
+  charts.pie.update('none');
+  renderPieLegend(sfc,wc,cc);
+
+  if(charts.sensor && currentSensor && readingsHistory[currentSensor]){
+    const h=readingsHistory[currentSensor];
+    charts.sensor.data.labels=h.map(r=>new Date(r.timestamp).toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
+    charts.sensor.data.datasets[0].data=h.map(r=>r.wqi);
+    charts.sensor.data.datasets[1].data=h.map(r=>r.ph);
+    charts.sensor.data.datasets[2].data=h.map(r=>r.turbidity);
+    charts.sensor.update('none');
+  }
+  if(charts.ml){
+    const bd=SENSORS.map(s=>({id:s.id,risk:live[s.id]?+((live[s.id].ml.contamination_risk+live[s.id].ml.anomaly_score)/2*100).toFixed(1):0,wqi:live[s.id]?.wqi||0}));
+    charts.ml.data.datasets[0].data=bd.map(d=>d.risk);
+    charts.ml.data.datasets[1].data=bd.map(d=>d.wqi);
+    charts.ml.update('none');
+  }
+  if(charts.an1){
+    charts.an1.data.labels=wqiHistory.slice(-20).map(p=>p.t);
+    charts.an1.data.datasets[0].data=wqiHistory.slice(-20).map(p=>p.v);
+    charts.an1.update('none');
+  }
+  if(charts.an2){
+    const sfc=safeCount,wc=Math.max(0,totalReadings-safeCount-critCount),cc=critCount;
+    charts.an2.data.datasets[0].data=[sfc,wc,cc];
+    charts.an2.update('none');
+  }
+}
+
+function renderPieLegend(s,w,c){
+  const el=document.getElementById('pieLegend');
+  if(!el) return;
+  el.innerHTML=[['Safe',s,'#00e676'],['Warn',w,'#ffab40'],['Crit',c,'#ff5252']].map(([l,v,cl])=>`<span style="display:flex;align-items:center;gap:4px;font-size:10px"><span style="width:8px;height:8px;border-radius:50%;background:${cl}"></span><span style="color:#7aa8cc">${l}</span><span style="color:${cl};font-weight:700">${v}</span></span>`).join('');
+}
+
+function updateSensorGrid(){
+  for(const grid of ['sensorGrid','sensorGrid2']){
+    const el=document.getElementById(grid); if(!el) continue;
+    if(!el.children.length){
+      el.innerHTML=SENSORS.map((s,i)=>`<div class="sensor-card" id="sc-${grid}-${s.id}" onclick="selectSensor('${s.id}')">
+        <div class="sensor-id">${s.id}</div>
+        <div class="sensor-name">${s.name}</div>
+        <div class="sensor-city">${s.city}, ${s.region}</div>
+        <div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center">
+          <span id="${grid}-badge-${s.id}" class="badge badge-safe">safe</span>
+          <span id="${grid}-wqi-${s.id}" style="font-size:12px;font-weight:700;color:#00d4ff">—</span>
+        </div>
+      </div>`).join('');
+    }
+    for(const s of SENSORS){
+      const r=live[s.id]; if(!r) continue;
+      const el2=document.getElementById(`sc-${grid}-${s.id}`);
+      if(el2){el2.className=`sensor-card${r.quality==='critical'?' crit':''}${currentSensor===s.id?' active':''}`;}
+      const b=document.getElementById(`${grid}-badge-${s.id}`);
+      if(b){b.className=`badge badge-${r.quality}`;b.textContent=r.quality;}
+      const w=document.getElementById(`${grid}-wqi-${s.id}`);
+      if(w) w.textContent=r.wqi?.toFixed(1)||'—';
+    }
+  }
+  updateSensorDetail();
+}
+
+function selectSensor(id){
+  currentSensor=id;
+  updateSensorGrid();
+  updateSensorDetail();
+  const el=document.getElementById('sensorDetail');
+  if(el) el.style.display='block';
+}
+
+function updateSensorDetail(){
+  const r=live[currentSensor]; if(!r) return;
+  const s=SENSORS.find(x=>x.id===currentSensor);
+  setText('detailName',s?.name||currentSensor);
+  setText('detailMeta',`${s?.city}, ${s?.region} · Firmware 2.4.1`);
+  setText('detailBat','87');
+  const b=document.getElementById('detailBadge');
+  if(b){b.className=`badge badge-${r.quality}`;b.textContent=r.quality;}
+  const pg=document.getElementById('paramGrid');
+  if(pg){
+    const params=[['ph','pH','',r.ph,'#00d4ff'],['turbidity','Turbidity','NTU',r.turbidity,'#ffab40'],
+      ['temperature','Temp','°C',r.temperature,'#ff5252'],['dissolvedO2','DO₂','mg/L',r.dissolvedO2,'#00e5b0'],
+      ['conductivity','Cond.','µS/cm',r.conductivity,'#29b6f6'],['nitrates','Nitrates','mg/L',r.nitrates,'#ff8a65']];
+    pg.innerHTML=params.map(([k,l,u,v,c])=>`<div class="param-box"><div class="param-val" style="color:${c}">${v?.toFixed(2)||'—'}</div><div class="param-label">${l}</div><div class="param-unit">${u}</div></div>`).join('');
+  }
+  const rec=document.getElementById('detailRec');
+  if(rec && r.ml){
+    rec.style.display='block';
+    setText('recPriority',`${r.ml.recommendation.icon} AI Recommendation — Priority: ${r.ml.recommendation.priority}`);
+    setText('recAction',r.ml.recommendation.action);
+    const rs=document.getElementById('recStats');
+    if(rs) rs.innerHTML=`<span>Contamination: <b style="color:#ffab40">${(r.ml.contamination_risk*100).toFixed(1)}%</b></span><span style="margin-left:12px">Anomaly: <b style="color:#29b6f6">${(r.ml.anomaly_score*100).toFixed(1)}%</b></span><span style="margin-left:12px">Confidence: <b style="color:#00d4ff">${(r.ml.confidence*100).toFixed(1)}%</b></span>`;
+  }
+}
+
+function updateAlertPage(){
+  setText('al-total',alerts.length);
+  const active=alerts.filter(a=>!a.resolved).length;
+  setText('al-active',active);
+  setText('al-crit',alerts.filter(a=>a.severity==='critical').length);
+  setText('al-resolved',alerts.filter(a=>a.resolved).length);
+  renderAlerts();
+}
+
+function renderAlerts(){
+  const el=document.getElementById('alertList'); if(!el) return;
+  const shown=alertFilter==='all'?alerts:alertFilter==='active'?alerts.filter(a=>!a.resolved):alerts.filter(a=>a.resolved);
+  if(!shown.length){el.innerHTML='<div style="text-align:center;padding:32px;color:#3d6080">✅ No alerts</div>';return;}
+  const SEV={critical:'#ff5252',high:'#ffab40',medium:'#ffd740',low:'#00e5b0'};
+  el.innerHTML=shown.slice(0,20).map(a=>`<div class="alert-item${a.resolved?' resolved':''}">
+    <div class="sev-bar" style="background:${SEV[a.severity]||'#3d6080'}"></div>
+    <div class="alert-content">
+      <div class="alert-header">
+        <span class="alert-name">${a.sensorName}</span>
+        <span class="badge badge-${a.severity==='critical'?'critical':a.severity==='high'?'warning':'safe'}" style="font-size:9px">${a.severity}</span>
+        <span class="tag">${a.type}</span>
+        ${a.resolved?'<span style="color:#00e676;font-size:9px">✓ Resolved</span>':''}
+        ${a.wqi!=null?`<span style="font-size:9px;color:#3d6080">WQI: <b style="color:#00d4ff">${a.wqi}</b></span>`:''}
+      </div>
+      <div class="alert-msg">${a.message}</div>
+      <div class="alert-time">🕐 ${new Date(a.createdAt).toLocaleString()}</div>
+    </div>
+    ${!a.resolved?`<button class="resolve-btn" onclick="resolveAlert('${a.id}')">Resolve</button>`:''}
+  </div>`).join('');
+}
+
+function resolveAlert(id){
+  const a=alerts.find(x=>x.id===id); if(a){a.resolved=true;a.resolvedAt=new Date().toISOString();}
+  updateAlertPage(); updateDash();
+}
+
+function filterAlerts(f,btn){
+  alertFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  renderAlerts();
+}
+
+function updateML(){
+  const sel=document.getElementById('mlSelect');
+  if(sel && !sel.children.length){
+    sel.innerHTML=SENSORS.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  }
+  mlSensor=sel?.value||'S001';
+  const r=live[mlSensor]; if(!r) return;
+  const scores=document.getElementById('mlScores');
+  if(scores){
+    const items=[['Contamination',(r.ml.contamination_risk*100).toFixed(1)+'%','#ffab40'],
+      ['Anomaly',(r.ml.anomaly_score*100).toFixed(1)+'%','#29b6f6'],
+      ['Scarcity',(r.ml.scarcity_risk*100).toFixed(1)+'%','#00e5b0'],
+      ['Confidence',(r.ml.confidence*100).toFixed(1)+'%','#00d4ff']];
+    scores.innerHTML=items.map(([l,v,c])=>`<div class="risk-box"><div class="risk-val" style="color:${c}">${v}</div><div class="risk-label">${l}</div></div>`).join('');
+  }
+  const rp=document.getElementById('mlRecP'),ra=document.getElementById('mlRecA');
+  if(rp) rp.textContent=`${r.ml.recommendation.icon} Priority: ${r.ml.recommendation.priority}`;
+  if(ra) ra.textContent=r.ml.recommendation.action;
+  const fc=document.getElementById('forecastRow');
+  if(fc){
+    fc.innerHTML=[6,12,18,24].map(h=>{
+      const trend=Math.sin(h/24*Math.PI)*(Math.random()-.4)*8;
+      const wqi=Math.max(0,Math.min(100,+(r.wqi+trend).toFixed(1)));
+      const c=wqi>70?'#00e676':wqi>50?'#ffab40':'#ff5252';
+      return `<div class="forecast-box"><div class="fc-val" style="color:${c}">${wqi}</div><div class="fc-h">+${h}h</div></div>`;
+    }).join('');
+  }
+  const grid=document.getElementById('mlSummaryGrid');
+  if(grid){
+    grid.innerHTML=SENSORS.map(s=>{
+      const lr=live[s.id]; if(!lr) return '';
+      return `<div class="risk-box" style="padding:7px 9px"><div style="font-size:9px;color:#3d6080;margin-bottom:3px">${s.id}</div><div style="font-size:11px;font-weight:700">WQI: <span style="color:#00d4ff">${lr.wqi?.toFixed(1)}</span></div><span class="badge badge-${lr.quality}" style="font-size:9px;margin-top:3px">${lr.quality}</span></div>`;
+    }).join('');
+  }
+}
+
+function updateAnalytics(){
+  setText('an-readings',totalReadings.toLocaleString());
+  const avg=Object.values(live).reduce((s,r)=>s+(r.wqi||0),0)/SENSORS.length;
+  setText('an-wqi',avg.toFixed(1));
+  const cr=totalReadings?+(critCount/totalReadings*100).toFixed(1):0;
+  setText('an-critrate',`${cr}%`);
+  const sr=document.getElementById('statRow');
+  if(sr) sr.innerHTML=[
+    ['Total Readings',totalReadings.toLocaleString()],['Online Sensors','8 / 8'],
+    ['Safe Readings',safeCount.toLocaleString()],['Critical Rate',`${cr}%`],
+    ['Avg WQI',avg.toFixed(1)],['Active Alerts',alerts.filter(a=>!a.resolved).length],
+  ].map(([k,v])=>`<div class="stat-item"><span class="stat-k">${k}</span><span class="stat-v">${v}</span></div>`).join('');
+}
+
+function initCharts(){
+  const cc=c=>{
+    const ctx=document.getElementById(c)?.getContext('2d'); 
+    return ctx;
+  };
+  const opts={responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#3d6080',font:{size:8}},grid:{color:'rgba(26,51,86,.5)'},border:{color:'rgba(26,51,86,.5)'}},y:{ticks:{color:'#3d6080',font:{size:8}},grid:{color:'rgba(26,51,86,.5)'},border:{color:'rgba(26,51,86,.5)'}}}};
+  
+  const wqiCtx=cc('wqiChart');
+  if(wqiCtx) charts.wqi=new Chart(wqiCtx,{type:'line',data:{labels:[],datasets:[{label:'Avg WQI',data:[],borderColor:'#00d4ff',borderWidth:2,fill:true,backgroundColor:'rgba(0,212,255,.08)',pointRadius:0,tension:.4}]},options:{...opts}});
+  
+  const pieCtx=cc('pieChart');
+  if(pieCtx) charts.pie=new Chart(pieCtx,{type:'doughnut',data:{labels:['Safe','Warning','Critical'],datasets:[{data:[0,0,0],backgroundColor:['#00e676','#ffab40','#ff5252'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,animation:false,cutout:'65%',plugins:{legend:{display:false}}}});
+  
+  const sCtx=cc('sensorChart');
+  if(sCtx) charts.sensor=new Chart(sCtx,{type:'line',data:{labels:[],datasets:[{label:'WQI',data:[],borderColor:'#00d4ff',borderWidth:2,fill:false,pointRadius:0,tension:.4},{label:'pH',data:[],borderColor:'#00e5b0',borderWidth:1.5,fill:false,pointRadius:0,tension:.4},{label:'Turbidity',data:[],borderColor:'#ffab40',borderWidth:1.5,fill:false,pointRadius:0,tension:.4}]},options:{...opts,plugins:{legend:{display:true,labels:{color:'#7aa8cc',boxWidth:10,font:{size:9}}}}}});
+  
+  const mlCtx=cc('mlChart');
+  if(mlCtx) charts.ml=new Chart(mlCtx,{type:'bar',data:{labels:SENSORS.map(s=>s.id),datasets:[{label:'Risk %',data:[],backgroundColor:SENSORS.map(()=>'#ffab40'),borderRadius:4,barThickness:10},{label:'WQI',data:[],backgroundColor:'#1976d2',borderRadius:4,barThickness:10}]},options:{...opts,plugins:{legend:{display:true,labels:{color:'#7aa8cc',boxWidth:8,font:{size:9}}}}}});
+  
+  const a1Ctx=cc('anChart1');
+  if(a1Ctx) charts.an1=new Chart(a1Ctx,{type:'line',data:{labels:[],datasets:[{label:'Avg WQI',data:[],borderColor:'#00d4ff',borderWidth:2,fill:true,backgroundColor:'rgba(0,212,255,.08)',pointRadius:0,tension:.4}]},options:{...opts}});
+  
+  const a2Ctx=cc('anChart2');
+  if(a2Ctx) charts.an2=new Chart(a2Ctx,{type:'bar',data:{labels:['Safe','Warning','Critical'],datasets:[{data:[0,0,0],backgroundColor:['#00e676','#ffab40','#ff5252'],borderRadius:[5,5,5],barThickness:40}]},options:{...opts}});
+}
+
+function nav(page, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`page-${page}`)?.classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  else{const btns=document.querySelectorAll('.nav-btn');btns.forEach(b=>{if(b.textContent.trim().toLowerCase().includes(page.split('').slice(0,4).join(''))) b.classList.add('active');});}
+  document.getElementById('pageTitle').textContent=page.charAt(0).toUpperCase()+page.slice(1).replace('ml','AI Engine').replace('analytics','Analytics');
+  if(page==='alerts') renderAlerts();
+  if(page==='ml') updateML();
+}
+
+function setText(id,val){const e=document.getElementById(id);if(e) e.textContent=val;}
+
+function setTab(mode){
+  loginMode=mode;
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',i===(mode==='login'?0:1)));
+  document.getElementById('nameGroup').style.display=mode==='register'?'block':'none';
+  document.getElementById('loginBtn').textContent=mode==='login'?'→ Sign In':'→ Create Account';
+  document.getElementById('authErr').style.display='none';
+}
+
+function doLogin(){
+  const name=document.getElementById('nameInput')?.value||'User';
+  const email=document.getElementById('emailInput').value;
+  const pass=document.getElementById('passInput').value;
+  const err=document.getElementById('authErr');
+  if(!email||!pass){err.style.display='block';err.textContent='⚠ Email and password required.';return;}
+  if(pass.length<8){err.style.display='block';err.textContent='⚠ Password must be at least 8 characters.';return;}
+  err.style.display='none';
+  currentUser={name:loginMode==='register'?name:email.split('@')[0],email,role:'analyst'};
+  document.getElementById('userTag').textContent=currentUser.name.split(' ')[0];
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('appShell').style.display='flex';
+  initCharts();
+  tick();
+  setInterval(tick,5000);
+  setInterval(()=>setText('clock',new Date().toLocaleTimeString()),1000);
+}
+
+function doLogout(){
+  currentUser=null;
+  document.getElementById('appShell').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  Object.keys(charts).forEach(k=>{charts[k]?.destroy?.();delete charts[k];});
+  prev={}; live={}; alerts=[]; readingsHistory={}; wqiHistory=[];
+  totalReadings=0; safeCount=0; critCount=0;
+}
+</script>
+</body>
+</html>
